@@ -54,6 +54,38 @@ class RecuperacaoSenhaTests(TestCase):
         self.assertFalse(self.usuario.check_password("senha-antiga"))
         self.assertContains(Client().get(path), "inválido ou expirou")
 
+    def test_login_apos_recuperacao_preserva_senha_completa(self) -> None:
+        for senha in (
+            "Nova-senha-segura-843!",
+            "Uma-senha-bem-longa-com-mais-de-32-caracteres!",
+            " Nova-senha-segura-843! ",
+        ):
+            with self.subTest(senha=senha):
+                self.client.logout()
+                self.usuario.refresh_from_db()
+                token = default_token_generator.make_token(self.usuario)
+                path = reverse(
+                    "password_reset_confirm",
+                    kwargs={
+                        "uidb64": urlsafe_base64_encode(force_bytes(self.usuario.pk)),
+                        "token": token,
+                    },
+                )
+                response = self.client.get(path)
+                response = self.client.post(
+                    response.headers["Location"],
+                    {"new_password1": senha, "new_password2": senha},
+                )
+                self.assertRedirects(response, reverse("password_reset_complete"))
+                response = self.client.post(
+                    reverse("login"), {"username": "lucas", "password": senha}
+                )
+                self.assertRedirects(response, reverse("home"))
+                self.assertEqual(
+                    int(self.client.session["_auth_user_id"]), self.usuario.pk
+                )
+                self.usuario.refresh_from_db()
+
     def test_email_desconhecido_nao_revela_contas(self) -> None:
         response = self.client.post(
             reverse("recovery"), {"email": "ausente@example.com"}

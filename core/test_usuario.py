@@ -15,7 +15,7 @@ class EdicaoUsuarioTests(TestCase):
 
     def test_edicao_exige_login(self) -> None:
         response = self.client.get(reverse("edit_usuario"))
-        self.assertRedirects(response, "/login?next=/usuario/edit/")
+        self.assertRedirects(response, f"{reverse('login')}?next=/usuario/edit/")
 
     def test_edicao_atualiza_conta_e_perfil(self) -> None:
         self.client.force_login(self.usuario)

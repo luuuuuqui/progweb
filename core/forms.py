@@ -65,7 +65,7 @@ class LoginForm(forms.Form):
         required=True, widget=forms.TextInput(attrs={"class": "form-control"})
     )
     password = forms.CharField(
-        max_length=32,
+        strip=False,
         widget=forms.PasswordInput(attrs={"class": "form-control"}),
         required=True,
     )
@@ -79,7 +79,7 @@ class RegisterForm(forms.Form):
         required=True, widget=forms.EmailInput(attrs={"class": "form-control"})
     )
     password = forms.CharField(
-        max_length=32,
+        strip=False,
         widget=forms.PasswordInput(attrs={"class": "form-control"}),
         required=True,
     )

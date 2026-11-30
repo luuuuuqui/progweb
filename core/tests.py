@@ -120,7 +120,7 @@ class LojaTests(TestCase):
     def test_login_preserva_carrinho_e_retorna_a_confirmacao(self) -> None:
         item = self.comprar()
         response = self.client.post(reverse("confirmar_carrinho"))
-        self.assertRedirects(response, "/login?next=/carrinho/confirmar/")
+        self.assertRedirects(response, f"{reverse('login')}?next=/carrinho/confirmar/")
         response = self.client.post(
             reverse("login"),
             {
@@ -215,7 +215,7 @@ class LojaTests(TestCase):
         response = self.client.post(
             reverse("favoritar_produto", args=[self.produto.pk])
         )
-        self.assertRedirects(response, "/login?next=/")
+        self.assertRedirects(response, f"{reverse('login')}?next=/")
         self.assertFalse(Favorito.objects.exists())
         self.client.post(reverse("login"), {"username": "lucas", "password": "errada"})
         self.assertFalse(Favorito.objects.exists())
@@ -258,7 +258,7 @@ class LojaTests(TestCase):
 
     def test_listagem_de_favoritos_exige_login(self) -> None:
         response = self.client.get(reverse("favoritos"))
-        self.assertRedirects(response, "/login?next=/favoritos/")
+        self.assertRedirects(response, f"{reverse('login')}?next=/favoritos/")
 
     def test_login_bloqueia_redirecionamento_externo(self) -> None:
         response = self.client.post(
