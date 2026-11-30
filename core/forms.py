@@ -62,7 +62,11 @@ class UserUsuarioForm(_UsuarioModelForm):
 
 class LoginForm(forms.Form):
     username = forms.CharField(
-        required=True, widget=forms.TextInput(attrs={"class": "form-control"})
+        label="Usuário ou e-mail",
+        required=True,
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "autocomplete": "username"}
+        ),
     )
     password = forms.CharField(
         strip=False,

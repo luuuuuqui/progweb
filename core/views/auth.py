@@ -33,9 +33,19 @@ def login_view(request: HttpRequest) -> HttpResponse:
         loginForm = LoginForm(request.POST)
 
         if loginForm.is_valid():
+            identificador = loginForm.cleaned_data["username"]
+            username = identificador
+            if not User.objects.filter(username=identificador).exists():
+                candidatos = list(
+                    User.objects.filter(email__iexact=identificador).values_list(
+                        "username", flat=True
+                    )[:2]
+                )
+                if len(candidatos) == 1:
+                    username = candidatos[0]
             user = authenticate(
                 request,
-                username=loginForm.cleaned_data["username"],
+                username=username,
                 password=loginForm.cleaned_data["password"],
             )
             if user is not None:
@@ -77,7 +87,7 @@ def register_view(request: HttpRequest) -> HttpResponse:
             email = registerForm.cleaned_data["email"]
             password = registerForm.cleaned_data["password"]
             verifyUsername = User.objects.filter(username=username).first()
-            verifyEmail = User.objects.filter(email=email).first()
+            verifyEmail = User.objects.filter(email__iexact=email).first()
 
             if verifyUsername is not None:
                 message = {

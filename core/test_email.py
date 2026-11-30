@@ -77,13 +77,16 @@ class RecuperacaoSenhaTests(TestCase):
                     {"new_password1": senha, "new_password2": senha},
                 )
                 self.assertRedirects(response, reverse("password_reset_complete"))
-                response = self.client.post(
-                    reverse("login"), {"username": "lucas", "password": senha}
-                )
-                self.assertRedirects(response, reverse("home"))
-                self.assertEqual(
-                    int(self.client.session["_auth_user_id"]), self.usuario.pk
-                )
+                for identificador in ("lucas", "LUCAS@example.com"):
+                    self.client.logout()
+                    response = self.client.post(
+                        reverse("login"),
+                        {"username": identificador, "password": senha},
+                    )
+                    self.assertRedirects(response, reverse("home"))
+                    self.assertEqual(
+                        int(self.client.session["_auth_user_id"]), self.usuario.pk
+                    )
                 self.usuario.refresh_from_db()
 
     def test_email_desconhecido_nao_revela_contas(self) -> None:
@@ -125,3 +128,64 @@ class RecuperacaoSenhaTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.usuario.refresh_from_db()
         self.assertTrue(self.usuario.check_password("senha-antiga"))
+
+
+class LoginEmailTests(TestCase):
+    def test_cadastro_recusa_email_ja_usado_com_outra_capitalizacao(self) -> None:
+        User.objects.create_user("original", email="teste@example.com")
+        response = self.client.post(
+            reverse("register"),
+            {"username": "novo", "email": "TESTE@example.com", "password": "senha"},
+        )
+        self.assertContains(response, "Já existe um usuário com este e-mail!")
+        self.assertFalse(User.objects.filter(username="novo").exists())
+
+    def test_email_invalido_senha_errada_e_conta_inativa(self) -> None:
+        usuario = User.objects.create_user(
+            "teste", email="teste@example.com", password="senha-de-teste"
+        )
+        for identificador in ("teste@example.com", "ausente@example.com"):
+            response = self.client.post(
+                reverse("login"), {"username": identificador, "password": "errada"}
+            )
+            self.assertContains(response, "Dados de usuário incorretos")
+            self.assertNotIn("_auth_user_id", self.client.session)
+        usuario.is_active = False
+        usuario.save()
+        response = self.client.post(
+            reverse("login"),
+            {"username": "teste@example.com", "password": "senha-de-teste"},
+        )
+        self.assertContains(response, "Dados de usuário incorretos")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_email_duplicado_nao_escolhe_conta_arbitraria(self) -> None:
+        for username in ("primeiro", "segundo"):
+            User.objects.create_user(
+                username, email="igual@example.com", password="senha-de-teste"
+            )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "igual@example.com", "password": "senha-de-teste"},
+        )
+        self.assertContains(response, "Dados de usuário incorretos")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_nome_de_usuario_tem_prioridade_sobre_email_de_outra_conta(self) -> None:
+        usuario = User.objects.create_user(
+            "teste@example.com", password="senha-usuario"
+        )
+        User.objects.create_user(
+            "outro", email="teste@example.com", password="senha-email"
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "teste@example.com", "password": "senha-email"},
+        )
+        self.assertContains(response, "Dados de usuário incorretos")
+        response = self.client.post(
+            reverse("login"),
+            {"username": "teste@example.com", "password": "senha-usuario"},
+        )
+        self.assertRedirects(response, reverse("home"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), usuario.pk)
